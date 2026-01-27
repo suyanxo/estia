@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Settings, Globe, Lock, Trophy, Clock, Flame, Award, Star, BookOpen, Calendar, TrendingUp, Download, Share2, Camera, Save, X, ShoppingBag } from "lucide-react";
-import { useShop, getItemById, avatarFrames, profileThemes, profileTitles, badgeItems } from "@/context/ShopContext";
+import { useShop, getItemById, avatarFrames, profileTitles, badgeItems } from "@/context/ShopContext";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
 // Get frame styles for avatar
@@ -33,21 +34,48 @@ const getFrameStyles = (frameId: string) => {
     boxShadow: frame.hasGlow ? `0 0 20px 2px ${frame.glowColor}` : 'none',
   };
 };
+
 const Profile = () => {
+  const { user, updateProfile } = useAuth();
   const { xpBalance, equippedFrame, equippedTitle, equippedBadges } = useShop();
   const [isPublic, setIsPublic] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
+  // Get user initials for avatar fallback
+  const getInitials = (name: string) => {
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  // If no user is logged in, show placeholder state
+  if (!user) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-8 pb-20 md:pb-8 pt-5 md:pt-6">
+        <Card className="p-12 text-center">
+          <div className="flex justify-center mb-4">
+            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+              <Settings className="h-8 w-8 text-muted-foreground" />
+            </div>
+          </div>
+          <h2 className="text-xl font-bold mb-2">Please Log In</h2>
+          <p className="text-muted-foreground mb-4">You need to be logged in to view your profile.</p>
+          <Button asChild>
+            <a href="/auth">Go to Login</a>
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
   // Profile form state
   const [profileData, setProfileData] = useState({
-    name: "Suyan Thapa",
-    bio: "Promise of tomorrow. Computer Science major with a focus on MERN stack.",
-    major: "Computer Science",
-    year: "2026",
-    university: "Trinity International",
-    email: "suyanthapa23@gmail.com",
-    timezone: "GST",
-    studyGoal: "4"
+    name: user.name,
+    bio: user.bio || '',
+    major: user.major || '',
+    year: user.year || '2026',
+    university: user.university || '',
+    email: user.email,
+    timezone: user.timezone || 'EST',
+    studyGoal: user.studyGoal || '4'
   });
 
   // Get equipped title details
@@ -57,9 +85,10 @@ const Profile = () => {
   const equippedBadgesItems = badgeItems.filter(b => equippedBadges.includes(b.id));
 
   const handleSaveProfile = () => {
-    // In a real app, this would save to the backend
+    updateProfile(profileData);
     setIsEditDialogOpen(false);
   };
+
   const achievements = [{
     id: 1,
     name: "Early Bird",
@@ -103,6 +132,7 @@ const Profile = () => {
     unlocked: true,
     progress: 100
   }];
+
   const topNotes = [{
     id: 1,
     title: "Calculus II - Integration Techniques",
@@ -125,27 +155,29 @@ const Profile = () => {
     downloads: 215,
     date: "3 weeks ago"
   }];
+
   const stats = [{
     label: "Total Study Hours",
-    value: "847h",
+    value: user.stats.totalStudyHours,
     icon: Clock,
     color: "primary"
   }, {
     label: "Current Streak",
-    value: "23 days",
+    value: user.stats.currentStreak,
     icon: Flame,
     color: "accent"
   }, {
     label: "Global Rank",
-    value: "#127",
+    value: user.stats.globalRank,
     icon: Trophy,
     color: "success"
   }, {
     label: "Notes Uploaded",
-    value: "156",
+    value: user.stats.notesUploaded,
     icon: BookOpen,
     color: "primary"
   }];
+
   return <div className="max-w-6xl mx-auto space-y-8 pb-20 md:pb-8 pt-5 md:pt-6">
 
       {/* Profile Header */}
@@ -155,9 +187,9 @@ const Profile = () => {
           <div className="flex flex-col md:flex-row md:items-start gap-6">
             <div className="relative">
               <Avatar className="h-32 w-32" style={getFrameStyles(equippedFrame)}>
-                <AvatarImage src="https://images.alphacoders.com/pokemon/grunge-gengar.jpg" alt="Grunge Gengar" />
+                <AvatarImage src={user.avatar || "https://images.alphacoders.com/pokemon/grunge-gengar.jpg"} alt={user.name} />
                 <AvatarFallback className="bg-[#e0ebff] text-primary-foreground text-3xl font-bold">
-                  ST
+                  {getInitials(user.name)}
                 </AvatarFallback>
               </Avatar>
             </div>
@@ -169,15 +201,14 @@ const Profile = () => {
                     {equippedTitleItem && equippedTitleItem.prefix && (
                       <span className="text-2xl">{equippedTitleItem.prefix}</span>
                     )}
-                    <h1 className="text-3xl font-bold">{profileData.name}</h1>
+                    <h1 className="text-3xl font-bold">{user.name}</h1>
                     {equippedTitleItem && (
                       <Badge variant="secondary" className="text-sm">
                         {equippedTitleItem.displayName}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-muted-foreground">{profileData.major} • Class of {profileData.year}</p>
-                  {/* Equipped Badges */}
+                  <p className="text-muted-foreground">{user.major || 'Add your major'} • Class of {user.year}</p>
                   {equippedBadgesItems.length > 0 && (
                     <div className="flex items-center gap-2 mt-2">
                       {equippedBadgesItems.map((badge) => (
@@ -210,9 +241,9 @@ const Profile = () => {
                       {/* Avatar Section */}
                       <div className="flex items-center gap-4">
                         <Avatar className="h-20 w-20">
-                          <AvatarImage src="https://images.alphacoders.com/pokemon/grunge-gengar.jpg" alt="Grunge Gengar" />
+                          <AvatarImage src={user.avatar || "https://images.alphacoders.com/pokemon/grunge-gengar.jpg"} alt={user.name} />
                           <AvatarFallback className="bg-[#e0ebff] text-primary-foreground text-2xl font-bold">
-                            ST
+                            {getInitials(user.name)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="space-y-2">
@@ -230,25 +261,41 @@ const Profile = () => {
                         <div className="grid gap-4 md:grid-cols-2">
                           <div className="space-y-2">
                             <Label htmlFor="name">Full Name</Label>
-                            <Input id="name" value={profileData.name} onChange={e => setProfileData({
-                            ...profileData,
-                            name: e.target.value
-                          })} />
+                            <Input 
+                              id="name" 
+                              value={profileData.name} 
+                              onChange={e => setProfileData({
+                              ...profileData,
+                              name: e.target.value
+                            })} 
+                          />
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" value={profileData.email} onChange={e => setProfileData({
-                            ...profileData,
-                            email: e.target.value
-                          })} />
+                            <Input 
+                              id="email" 
+                              type="email" 
+                              value={profileData.email} 
+                              onChange={e => setProfileData({
+                              ...profileData,
+                              email: e.target.value
+                            })} 
+                              disabled
+                            />
                           </div>
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="bio">Bio</Label>
-                          <Textarea id="bio" placeholder="Tell others about yourself..." value={profileData.bio} onChange={e => setProfileData({
-                          ...profileData,
-                          bio: e.target.value
-                        })} className="min-h-[100px]" />
+                          <Textarea 
+                            id="bio" 
+                            placeholder="Tell others about yourself..." 
+                            value={profileData.bio} 
+                            onChange={e => setProfileData({
+                            ...profileData,
+                            bio: e.target.value
+                          })} 
+                            className="min-h-[100px]" 
+                          />
                         </div>
                       </div>
 
@@ -258,24 +305,34 @@ const Profile = () => {
                         <div className="grid gap-4 md:grid-cols-2">
                           <div className="space-y-2">
                             <Label htmlFor="university">University</Label>
-                            <Input id="university" value={profileData.university} onChange={e => setProfileData({
-                            ...profileData,
-                            university: e.target.value
-                          })} />
+                            <Input 
+                              id="university" 
+                              value={profileData.university} 
+                              onChange={e => setProfileData({
+                              ...profileData,
+                              university: e.target.value
+                            })} 
+                            />
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="major">Major</Label>
-                            <Input id="major" value={profileData.major} onChange={e => setProfileData({
-                            ...profileData,
-                            major: e.target.value
-                          })} />
+                            <Input 
+                              id="major" 
+                              value={profileData.major} 
+                              onChange={e => setProfileData({
+                              ...profileData,
+                              major: e.target.value
+                            })} 
+                            />
                           </div>
                           <div className="space-y-2">
                             <Label>Graduation Year</Label>
-                            <Select value={profileData.year} onValueChange={value => setProfileData({
-                            ...profileData,
-                            year: value
-                          })}>
+                            <Select 
+                              value={profileData.year} 
+                              onValueChange={value => setProfileData({
+                              ...profileData,
+                              year: value
+                            })}>
                               <SelectTrigger>
                                 <SelectValue />
                               </SelectTrigger>
@@ -290,10 +347,12 @@ const Profile = () => {
                           </div>
                           <div className="space-y-2">
                             <Label>Timezone</Label>
-                            <Select value={profileData.timezone} onValueChange={value => setProfileData({
-                            ...profileData,
-                            timezone: value
-                          })}>
+                            <Select 
+                              value={profileData.timezone} 
+                              onValueChange={value => setProfileData({
+                              ...profileData,
+                              timezone: value
+                            })}>
                               <SelectTrigger>
                                 <SelectValue />
                               </SelectTrigger>
@@ -314,10 +373,12 @@ const Profile = () => {
                         <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Study Preferences</h3>
                         <div className="space-y-2">
                           <Label>Daily Study Goal (hours)</Label>
-                          <Select value={profileData.studyGoal} onValueChange={value => setProfileData({
-                          ...profileData,
-                          studyGoal: value
-                        })}>
+                          <Select 
+                            value={profileData.studyGoal} 
+                            onValueChange={value => setProfileData({
+                            ...profileData,
+                            studyGoal: value
+                          })}>
                             <SelectTrigger className="w-48">
                               <SelectValue />
                             </SelectTrigger>
@@ -345,28 +406,8 @@ const Profile = () => {
                         </Button>
                       </div>
                     </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
-
-              {/* Bio */}
-              {profileData.bio && <p className="text-sm text-muted-foreground mb-4 max-w-2xl">{profileData.bio}</p>}
-
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20">
-                  <Trophy className="h-4 w-4 text-accent" />
-                  <span className="font-semibold text-accent">2,450 XP</span>
-                </div>
-                <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
-                  <Award className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-primary">24 Achievements</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Verified Student</span>
-                  <Badge variant="secondary" className="bg-success/10 text-success border-success/20">
-                    ✓ Verified
-                  </Badge>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </div>
             </div>
@@ -582,3 +623,4 @@ const Profile = () => {
     </div>;
 };
 export default Profile;
+

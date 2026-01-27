@@ -4,39 +4,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trophy, Mail, Lock, User } from "lucide-react";
+import { Mail, Lock, User, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 const Auth = () => {
   const navigate = useNavigate();
+  const { login, signup, isLoading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Welcome back!");
-    navigate("/");
+    const result = await login(email, password);
+    if (result.success) {
+      toast.success(result.message);
+      navigate("/");
+    } else {
+      toast.error(result.message);
+    }
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Account created successfully!");
-    navigate("/");
+    const result = await signup(name, email, password);
+    if (result.success) {
+      toast.success(result.message);
+      navigate("/");
+    } else {
+      toast.error(result.message);
+    }
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary mb-4 shadow-glow">
-            <Trophy className="h-8 w-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-3xl font-bold mb-2 bg-gradient-primary bg-clip-text text-transparent">
-            StudyQuest
-          </h1>
-          <p className="text-muted-foreground">Level up your study game</p>
+          <img src="/estialogo.png" alt="estia logo" className="h-16 w-16 mx-auto mb-4" />
+          <h1 className="text-3xl font-bold mb-2 text-black">estia</h1>
+          <p className="text-muted-foreground">Your focus companion</p>
         </div>
 
         <Card className="p-6 shadow-lg">
@@ -90,8 +98,19 @@ const Auth = () => {
                   </a>
                 </div>
 
-                <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90 shadow-glow">
-                  Sign In
+                <Button 
+                  type="submit" 
+                  className="w-full bg-black text-white hover:opacity-90"
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    'Sign In'
+                  )}
                 </Button>
               </form>
             </TabsContent>
@@ -105,7 +124,7 @@ const Auth = () => {
                     <Input
                       id="signup-name"
                       type="text"
-                      placeholder="Alex Kumar"
+                      placeholder="Suyan Thapa"
                       className="pl-10"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -142,6 +161,7 @@ const Auth = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
+                      minLength={4}
                     />
                   </div>
                 </div>
@@ -153,8 +173,19 @@ const Auth = () => {
                   </label>
                 </div>
 
-                <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90 shadow-glow">
-                  Create Account
+                <Button 
+                  type="submit" 
+                  className="w-full bg-black text-white hover:opacity-90"
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating account...
+                    </>
+                  ) : (
+                    'Create Account'
+                  )}
                 </Button>
               </form>
             </TabsContent>
@@ -170,3 +201,4 @@ const Auth = () => {
 };
 
 export default Auth;
+
